@@ -210,7 +210,7 @@ function norm(rows,rep){const out=[];if(!rows.length)return out;const p=PL.find(
  rows.forEach(o=>{const x=p.m(o);if(!x.q)return;const pl=p.n||String(x.plat||'Unknown').trim(),L=lookup(pl.toLowerCase(),x.sku,x.ean,x.name),b=bucket(x.q,x.g,x.c,x.st),t=q=>q*L.uom/1000;if(!L.ok)rep.un++;if(!L.uom)rep.zero++;
   out.push({poid:String(x.poid),date:pd(x.date),platform:pl,category:L.cat,city:String(x.city||'Unknown').trim()||'Unknown',sku:L.name,name:L.name,po:t(x.q),grn:t(b.grn),exp:t(b.exp),can:t(b.can),sc:t(b.sc),_k:x.poid?pl+'|'+x.poid+'|'+x.sku:'',_m:String(x.mod||''),ok:L.ok})});return out}
 /* ---------- password, saving, upload ---------- */
-let ADMIN='',AUTH=false;
+const PRESET='2fl3957ae9h';let ADMIN=PRESET,AUTH=false;
 const hsh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
 function auth(){if(AUTH)return true;if(!ADMIN){const p=prompt('No admin password is set yet. Create one to allow uploading and deleting data:');if(!p)return false;if(prompt('Type the password again to confirm:')!==p){alert('The passwords did not match.');return false}ADMIN=hsh(p);AUTH=true;persist();return true}
  const p=prompt('Admin password needed to upload or delete data:');if(p!==null&&hsh(p)===ADMIN){AUTH=true;return true}if(p!==null)alert('Wrong password.');return false}
@@ -241,5 +241,5 @@ document.addEventListener('click',e=>{const t=e.target;
 const dz=$('#dz');['dragover','dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.toggle('over',ev==='dragover');if(ev==='drop'&&auth())upload([...e.dataTransfer.files])}));
 /*SEED*/let SEED=null;/*END*/
 $('#file').addEventListener('click',e=>{if(!auth())e.preventDefault()});
-(async()=>{buildMis();const st=await dbGet();let src=st&&st.PD&&Object.keys(st.PD).length?st:null;if(SEED&&SEED.PD&&(!src||(SEED.LU||0)>(src.LU||0)))src=SEED;if(src){PD=src.PD;LU=src.LU;ADMIN=src.ADMIN||(st&&st.ADMIN)||(SEED&&SEED.ADMIN)||'';applyData('Saved data loaded.',1)}else loadSample()})();
+(async()=>{buildMis();const st=await dbGet();let src=st&&st.PD&&Object.keys(st.PD).length?st:null;if(SEED&&SEED.PD&&(!src||(SEED.LU||0)>(src.LU||0)))src=SEED;if(src){PD=src.PD;LU=src.LU;ADMIN=PRESET;applyData('Saved data loaded.',1)}else loadSample()})();
 </script></body></html>
