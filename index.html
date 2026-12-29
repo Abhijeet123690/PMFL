@@ -197,7 +197,7 @@ document.addEventListener('change',e=>{const t=e.target,w=t.closest('[data-mis]'
  if(w){const id=w.dataset.mis;if(t.dataset.mk)MS[id].f[t.dataset.mk]=t.value;drawMis(M.find(x=>x.id===id));return}
  if(t.dataset.c){DRAW[t.dataset.c]();return}
  if(t.dataset.g){G[t.dataset.g]=t.value;all_();return}
- if(GD[t.id]){G[GD[t.id]]=t.value;all_();return}
+ if(GD[t.id]){if(t.value&&t.value<'2000')return;G[GD[t.id]]=t.value;all_();return}
  if(t.id==='file'){const fs=[...t.files];t.value='';upload(fs)}});
 document.addEventListener('input',e=>{const t=e.target,w=t.closest('[data-mis]');if(w&&t.matches('[data-mq]')){MS[w.dataset.mis].q=t.value;drawMis(M.find(x=>x.id===w.dataset.mis))}
  if(t.matches('[data-psearch]')){const q=t.value.toLowerCase();$$('#pop .plist .pi').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')}});
@@ -235,7 +235,19 @@ function cityOf(raw,pl){raw=String(raw||'').trim();if(!raw)return'Unknown';const
 function regionOf(c){const k=LK(c),M_=CM();if(M_[k]&&M_[k].region)return M_[k].region;for(const a in CFIX)if(CFIX[a]===c&&M_[a]&&M_[a].region)return M_[a].region;return'Unmapped'}
 /* built-in master moved to SKU_SEED (SKU Master - Updated); active master lives in MAP.sku and can be replaced by upload */
 const nk=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),nm=v=>Number(String(v??'').replace(/,/g,''))||0;
-function pd(v){if(v instanceof Date)return new Date(v.getTime()-v.getTimezoneOffset()*6e4).toISOString().slice(0,10);const s=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2}) ([A-Za-z]{3}) (\d{4})/);if(m){const d=new Date(m[1]+' '+m[2]+' '+m[3]+' 00:00 UTC');return isNaN(d)?'':d.toISOString().slice(0,10)}m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);return m?`${+m[3]<100?2000+ +m[3]:m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:''}
+let MDY=false;
+const MN={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const ymd=(y,m,d)=>{y=+y;m=+m;d=+d;if(y<100)y+=2000;const x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d?x.toISOString().slice(0,10):''};
+function pd(v){if(v instanceof Date)return isNaN(v)?'':new Date(v.getTime()-v.getTimezoneOffset()*6e4).toISOString().slice(0,10);const s=String(v??'').trim().replace(/^'+/,'');let m;
+ if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return ymd(m[1],m[2],m[3]);
+ if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/))return ymd(m[1],m[2],m[3]);
+ if(m=s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,9})[-\/.,' ]+(\d{4}|\d{2})(?!\d)/))return ymd(m[3],MN[m[2].slice(0,3).toLowerCase()],m[1]);
+ if(m=s.match(/^(?:[A-Za-z]{3,9},? )?([A-Za-z]{3,9})[- ](\d{1,2}),?[- ](\d{4})/))return ymd(m[3],MN[m[1].slice(0,3).toLowerCase()],m[2]);
+ if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/)){const us=+m[2]>12||(MDY&&+m[1]<=12);return ymd(m[3],us?m[1]:m[2],us?m[2]:m[1])}
+ if(/^[45]\d{4}(\.\d+)?$/.test(s))return new Date(Math.floor(s-25569)*864e5).toISOString().slice(0,10);
+ return''}
+/* a file is read as month-first only if one of its own dates proves it */
+const isMDY=rows=>rows.some(o=>Object.entries(o).some(([k,v])=>{if(!/date|createdat|modifiedat|window/i.test(k))return false;const m=String(v).trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2}/);return !!m&&+m[1]<=12&&+m[2]>12}));
 function lookup(ac,key,ean,name){const v=(MI.A[LK(ac)]||{})[String(key||'').trim().toLowerCase()]||MI.E[String(ean||'').replace(/\.0+$/,'').trim()];if(v)return{cat:catNorm(v.cat),uom:+v.uom||0,name:v.name||String(name||key),mat:String(v.mat||''),ok:1};const m=String(name).match(/(\d+(?:\.\d+)?)\s*(kg|gm|g|ltr|l|ml)\b/i);let u=0;if(m){const x=+m[1],t=m[2].toLowerCase();u=/^(kg|ltr|l)$/.test(t)?x:x/1000}return{cat:'Unmapped',uom:u,name:String(name||key),mat:'',ok:0}}
 function bucket(o,g,cq,st){g=Math.min(g,o);const rem=Math.max(0,o-g-cq),s=String(st).toLowerCase(),r={grn:g,exp:0,can:cq,sc:0};if(/cancel|invalid/.test(s))r.can+=rem;else if(/expir/.test(s))r.exp=rem;else if(/complete|fulfil|grn_done|closed/.test(s))r.sc=rem;return r}
 const PL=[
@@ -245,7 +257,7 @@ const PL=[
 {n:'Amazon',t:o=>'Requested quantity' in o,m:o=>({poid:o.PO,date:o['Order date'],city:o['Ship-to location'],sku:o.ASIN,ean:'',name:o['Product name'],q:nm(o['Requested quantity']),g:nm(o['Received quantity']),c:nm(o['Cancelled quantity']),ex:o['Window end'],st:o.Status})},
 {n:'BigBasket',t:o=>'po_quantity' in o&&'po_no' in o,m:o=>({poid:o.po_no,date:dmy(o.po_creation_date_id),city:o.source_city_name||o.location_name,sku:o.source_sku_id,ean:'',name:o.sku_description,q:nm(o.po_quantity),g:nm(o.grn_quantity),c:0,ex:dmy(o.po_expiry_date_id),st:String(o.cancellation_flag)==='1'?'cancelled':o['final PO status']})},
 {n:'',t:o=>'PO Qty' in o,m:o=>({plat:o.Platform,poid:o['PO No'],date:o['PO Date'],city:o.City,sku:o['SKU Code'],ean:o.EAN,name:o['SKU Name'],q:nm(o['PO Qty']),g:nm(o['GRN Qty']),c:nm(o['Cancelled Qty']),ex:o['PO Expiry Date'],st:o.Status})}];
-function norm(rows,rep){const out=[];if(!rows.length)return out;const p=PL.find(x=>x.t(rows[0]));
+function norm(rows,rep){const out=[];if(!rows.length)return out;MDY=isMDY(rows);const p=PL.find(x=>x.t(rows[0]));
  if(!p){const AL={poid:['poid','ponumber','pono'],date:['podate','date'],platform:['platform'],category:['category'],city:['city'],sku:['sku','skucode'],name:['skuname','product'],po:['pot','potons'],grn:['grnt','grntons'],exp:['expiredt','expired'],can:['cancelledt','cancelled'],sc:['shortclosedt','shortclosed'],ed:['poexpirydate','expirydate']};
   rows.forEach((o,i)=>{const g=k=>{const key=Object.keys(o).find(x=>AL[k].includes(nk(x)));return key?o[key]:''};const r={poid:String(g('poid')),date:pd(g('date')),platform:String(g('platform')||'Unknown'),category:String(g('category')||'Unknown'),rc:String(g('city')||''),city:cityOf(g('city'),String(g('platform')||'Unknown')),region:'',ed:pd(g('ed')),sku:String(g('sku')),name:String(g('name')),grn:nm(g('grn')),exp:nm(g('exp')),can:nm(g('can')),sc:nm(g('sc'))};r.po=nm(g('po'))||r.grn+r.exp+r.can+r.sc;r._k=r.poid?r.platform+'|'+npo(r.poid)+'|'+r.sku:'';r._m='';r._row=i+2;r._sheet=rep._sheet||'';r._file=rep._file||'';if(r.po>0)out.push(r)});return out}
  rows.forEach((o,i)=>{const x=p.m(o);if(!x.q)return;const pl=p.n||String(x.plat||'Unknown').trim();out.push(mkRow(pl,x,o,i,rep))});return out}
